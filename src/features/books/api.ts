@@ -1,5 +1,5 @@
 import { apiRequest } from "@/lib/api-client";
-import type { Book, CreateBookInput, SaveProgressResult, UpdateBookInput, UploadSignature } from "./types";
+import type { Book, CreateBookInput, SaveProgressResult, UpdateBookInput } from "./types";
 
 export async function getBooks() {
   const data = await apiRequest<{ books: Book[] }>("/api/v1/books");
@@ -32,8 +32,4 @@ export function deleteBook(bookId: string, keepFiles = false) {
 
 export function saveReadingProgress(bookId: string, page: number) {
   return apiRequest<SaveProgressResult>(`/api/v1/books/${bookId}/progress`, { method: "PATCH", body: { page } });
-}
-
-export function getUploadSignature() {
-  return apiRequest<UploadSignature>("/api/v1/books/upload-signature", { method: "POST" });
 }

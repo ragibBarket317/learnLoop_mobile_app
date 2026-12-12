@@ -50,14 +50,6 @@ export type SaveProgressResult = {
   bookFinished: boolean;
 };
 
-export type UploadSignature = {
-  uploadUrl: string;
-  cloudName: string;
-  apiKey: string;
-  publicId: string;
-  timestamp: number;
-  signature: string;
-};
 
 export type CreateBookInput = {
   title: string;
