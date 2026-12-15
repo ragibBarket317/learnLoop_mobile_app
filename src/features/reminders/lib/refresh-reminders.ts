@@ -2,13 +2,14 @@ import { Platform } from "react-native";
 
 import { REFILL_WHEN_DAYS_LEFT } from "@/config/notifications";
 import { todayKey } from "@/lib/dates";
+import { getRefreshToken } from "@/lib/token-storage";
 import type { MessageBatch, ReminderContext } from "../types";
 import { getContextKey } from "./describe-goal";
 import { generateMessageBatch } from "./generate-message-batch";
 import { loadReminderContext } from "./load-reminder-context";
 import { loadMessageBatch, saveLastRefresh, saveMessageBatch } from "./message-batch-storage";
 import { loadReminderSettings } from "./reminder-settings-storage";
-import { cancelAllReminders, scheduleBatch } from "./schedule-reminders";
+import { cancelDailyReminders, scheduleBatch } from "./schedule-reminders";
 
 type RefreshOptions = {
   /** Write new texts even when the saved ones are still fine (debug screen, new Groq model). */
@@ -46,9 +47,11 @@ async function runAndRecord(options: RefreshOptions) {
 }
 
 async function runRefresh(options: RefreshOptions) {
+  // The background task keeps running after log out; without this it would schedule reminders for nobody.
+  const isLoggedIn = Boolean(await getRefreshToken());
   const settings = await loadReminderSettings();
-  if (!settings.enabled) {
-    await cancelAllReminders();
+  if (!isLoggedIn || !settings.enabled) {
+    await cancelDailyReminders();
     return;
   }
 

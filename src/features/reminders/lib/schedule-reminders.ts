@@ -4,14 +4,14 @@ import type { MessageBatch, ReminderSettings, ScheduledReminder } from "../types
 import { buildNotification, buildTrigger } from "./build-notification";
 import { listDaySlots } from "./list-day-slots";
 import { ensureReminderChannels } from "./notification-channels";
-import { isReminderId } from "./time-slots";
+import { isReminderId, isTestReminderId, TEST_ID_PREFIX } from "./time-slots";
 
 const TEST_DELAY_MS = 10 * 1000;
 
 /** Replaces every scheduled reminder with the ones from the batch that are still in the future. */
 export async function scheduleBatch(batch: MessageBatch, settings: ReminderSettings) {
   await ensureReminderChannels();
-  await cancelAllReminders();
+  await cancelDailyReminders();
 
   const now = Date.now();
 
@@ -25,6 +25,14 @@ export async function scheduleBatch(batch: MessageBatch, settings: ReminderSetti
   }
 }
 
+/** Cancels the goal, module and sleep reminders. A test alarm from the debug screen is left alone. */
+export async function cancelDailyReminders() {
+  const ids = await notifee.getTriggerNotificationIds();
+  const reminderIds = ids.filter((id) => isReminderId(id) && !isTestReminderId(id));
+  if (reminderIds.length > 0) await notifee.cancelTriggerNotifications(reminderIds);
+}
+
+/** Cancels every reminder of this app, test alarms included (on log out). */
 export async function cancelAllReminders() {
   const ids = await notifee.getTriggerNotificationIds();
   const reminderIds = ids.filter(isReminderId);
@@ -50,6 +58,6 @@ export async function scheduleTestFullScreenReminder() {
   await ensureReminderChannels();
 
   const message = { title: "টেস্ট অ্যালার্ম ⏰", body: "ফুল-স্ক্রিন রিমাইন্ডার কাজ করছে! এবার আসল লক্ষ্যের দিকে চলো।" };
-  const notification = buildNotification(`test-${Date.now()}`, message, true);
+  const notification = buildNotification(`${TEST_ID_PREFIX}${Date.now()}`, message, true);
   await notifee.createTriggerNotification(notification, buildTrigger(Date.now() + TEST_DELAY_MS));
 }

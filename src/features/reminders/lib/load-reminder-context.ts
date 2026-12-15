@@ -4,6 +4,9 @@ import type { ModuleChallenge } from "@/features/dashboard/types";
 import { getPlans } from "@/features/plans/api";
 import type { ModuleReminderContext, ReminderContext } from "../types";
 import { loadCachedContext, saveCachedContext } from "./message-batch-storage";
+import { withTimeout } from "./with-timeout";
+
+const API_TIMEOUT_MS = 20 * 1000;
 
 /**
  * Reads the user's goals from the LearnLoop API (MongoDB): daily lesson goal, their "why",
@@ -11,7 +14,7 @@ import { loadCachedContext, saveCachedContext } from "./message-batch-storage";
  */
 export async function loadReminderContext(): Promise<ReminderContext | null> {
   try {
-    const context = await fetchReminderContext();
+    const context = await withTimeout(fetchReminderContext(), API_TIMEOUT_MS, "Loading your goals");
     await saveCachedContext(context);
     return context;
   } catch {

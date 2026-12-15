@@ -1,7 +1,8 @@
 import { parseDateKey } from "@/lib/dates";
 import type { ReminderKind } from "../types";
 
-const REMINDER_ID_PREFIXES = ["goal-", "module-", "sleep-", "test-"];
+export const TEST_ID_PREFIX = "test-";
+const REMINDER_ID_PREFIXES = ["goal-", "module-", "sleep-", TEST_ID_PREFIX];
 
 /** The moment a reminder fires: the day's date plus an "HH:mm" time, in the phone's local time. */
 export function getSlotTimestamp(dateKey: string, time: string) {
@@ -22,6 +23,10 @@ export function buildReminderId(kind: ReminderKind, dateKey: string, time: strin
 /** Tells our scheduled reminders apart from any other notification. */
 export function isReminderId(id: string) {
   return REMINDER_ID_PREFIXES.some((prefix) => id.startsWith(prefix));
+}
+
+export function isTestReminderId(id: string) {
+  return id.startsWith(TEST_ID_PREFIX);
 }
 
 export function timeToDate(time: string) {

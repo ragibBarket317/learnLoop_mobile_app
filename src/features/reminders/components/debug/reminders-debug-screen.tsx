@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { colors, fontSize } from "@/config/theme";
 import { useToast } from "@/hooks/use-toast";
+import { useRegenerateMessages } from "../../hooks/use-regenerate-messages";
 import { loadLastRefresh, loadMessageBatch, type LastRefresh } from "../../lib/message-batch-storage";
-import { refreshReminders } from "../../lib/refresh-reminders";
 import { listScheduledReminders, scheduleTestFullScreenReminder } from "../../lib/schedule-reminders";
 import type { MessageBatch, ScheduledReminder } from "../../types";
 import { DebugStatus } from "./debug-status";
@@ -26,7 +26,7 @@ const emptyDebugData: DebugData = { reminders: [], batch: null, lastRefresh: nul
 export function RemindersDebugScreen() {
   const toast = useToast();
   const [data, setData] = useState<DebugData>(emptyDebugData);
-  const [isRegenerating, setIsRegenerating] = useState(false);
+  const { writeNewMessages, isWriting } = useRegenerateMessages();
 
   const reload = useCallback(async () => {
     setData(await loadDebugData());
@@ -37,16 +37,8 @@ export function RemindersDebugScreen() {
   }, []);
 
   async function regenerate() {
-    setIsRegenerating(true);
-    try {
-      await refreshReminders({ regenerate: true });
-      toast.success("নতুন ৭ দিনের মেসেজ রেডি ✨");
-    } catch (error) {
-      toast.error(error);
-    } finally {
-      setIsRegenerating(false);
-      await reload();
-    }
+    await writeNewMessages();
+    await reload();
   }
 
   async function sendTest() {
@@ -67,7 +59,7 @@ export function RemindersDebugScreen() {
     <ScreenScrollView onRefresh={reload}>
       <Card style={styles.card}>
         <DebugStatus batch={data.batch} lastRefresh={data.lastRefresh} />
-        <Button title="Regenerate now" loadingTitle="Writing messages" isLoading={isRegenerating} onPress={regenerate} />
+        <Button title="Regenerate now" loadingTitle="Writing messages" isLoading={isWriting} onPress={regenerate} />
         <Button title="Test full screen in 10s" variant="outline" onPress={sendTest} />
       </Card>
       <Card style={styles.card}>

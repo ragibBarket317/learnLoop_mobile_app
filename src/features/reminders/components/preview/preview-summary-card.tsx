@@ -1,13 +1,11 @@
-import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { colors, fontSize } from "@/config/theme";
-import { useToast } from "@/hooks/use-toast";
 import { formatDateInEnglish } from "@/lib/dates";
-import { refreshReminders } from "../../lib/refresh-reminders";
+import { useRegenerateMessages } from "../../hooks/use-regenerate-messages";
 import type { MessageBatch } from "../../types";
 
 type PreviewSummaryCardProps = {
@@ -17,20 +15,11 @@ type PreviewSummaryCardProps = {
 
 /** Who wrote the messages (Groq or the built-in list) and a button to write a fresh week. */
 export function PreviewSummaryCard({ batch, onRegenerated }: PreviewSummaryCardProps) {
-  const toast = useToast();
-  const [isWriting, setIsWriting] = useState(false);
+  const { writeNewMessages, isWriting } = useRegenerateMessages();
 
-  async function writeNewMessages() {
-    setIsWriting(true);
-    try {
-      await refreshReminders({ regenerate: true });
-      toast.success("নতুন ৭ দিনের মেসেজ রেডি ✨");
-    } catch (error) {
-      toast.error(error);
-    } finally {
-      setIsWriting(false);
-      onRegenerated();
-    }
+  async function writeAndShow() {
+    await writeNewMessages();
+    onRegenerated();
   }
 
   return (
@@ -48,7 +37,7 @@ export function PreviewSummaryCard({ batch, onRegenerated }: PreviewSummaryCardP
       {batch?.source === "fallback" ? (
         <Text style={styles.help}>Groq কাজ করেনি, তাই আগে থেকে লেখা মেসেজ যাচ্ছে। Settings এ Groq key টা দেখে নাও।</Text>
       ) : null}
-      <Button title="Write new messages" loadingTitle="Writing" isLoading={isWriting} onPress={writeNewMessages} />
+      <Button title="Write new messages" loadingTitle="Writing" isLoading={isWriting} onPress={writeAndShow} />
     </Card>
   );
 }

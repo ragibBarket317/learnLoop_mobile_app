@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { colors, fontSize } from "@/config/theme";
 import { useToast } from "@/hooks/use-toast";
+import { useRegenerateMessages } from "../../hooks/use-regenerate-messages";
 import { getKeyHint, getSavedGroqApiKey, hasGroqKeyInEnv, saveGroqApiKey } from "../../lib/groq-key-storage";
-import { refreshReminders } from "../../lib/refresh-reminders";
 import { loadReminderSettings, saveReminderSettings } from "../../lib/reminder-settings-storage";
 
 /** The Groq key and model that write the reminder texts. Saving writes a fresh week of messages. */
@@ -16,6 +16,7 @@ export function GroqSettingsForm() {
   const [newKey, setNewKey] = useState("");
   const [model, setModel] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const { writeNewMessages, isWriting } = useRegenerateMessages();
 
   useEffect(() => {
     getSavedGroqApiKey().then(setSavedKey);
@@ -37,13 +38,15 @@ export function GroqSettingsForm() {
       // Read again so a reminder change made a moment ago on this screen isn't overwritten.
       const settings = await loadReminderSettings();
       await saveReminderSettings({ ...settings, groqModel: model.trim() || settings.groqModel });
-      await refreshReminders({ regenerate: true });
-      toast.success("Groq সেটিং সেভ হলো, নতুন মেসেজও লেখা শেষ ✨");
     } catch {
       toast.error(new Error("সেভ করতে পারলাম না 😕 আবার চেষ্টা করো।"));
+      return;
     } finally {
       setIsSaving(false);
     }
+
+    // Writing a week of messages is the real test of the key and model, and its toast says how it went.
+    await writeNewMessages();
   }
 
   return (
@@ -59,7 +62,12 @@ export function GroqSettingsForm() {
         autoCorrect={false}
       />
       <TextField label="Model" value={model} onChangeText={setModel} autoCapitalize="none" autoCorrect={false} />
-      <Button title="Save Groq settings" loadingTitle="Saving" isLoading={isSaving} onPress={save} />
+      <Button
+        title="Save Groq settings"
+        loadingTitle={isWriting ? "Writing messages" : "Saving"}
+        isLoading={isSaving || isWriting}
+        onPress={save}
+      />
     </>
   );
 }

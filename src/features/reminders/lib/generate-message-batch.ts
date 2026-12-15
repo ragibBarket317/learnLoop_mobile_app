@@ -4,7 +4,7 @@ import type { DayMessages, MessageBatch, ReminderContext } from "../types";
 import { callGroq } from "./call-groq";
 import { describeGoal, getContextKey } from "./describe-goal";
 import { getFallbackGoalMessage, getFallbackModuleMessage, getFallbackSleepMessage } from "./fallback-messages";
-import { readGroqMessages, type GroqDay } from "./read-groq-messages";
+import { findGroqDay, hasAnyMessage, readGroqMessages, type GroqDay } from "./read-groq-messages";
 
 const SLEEP_MESSAGES_PER_DAY = 3;
 
@@ -16,22 +16,25 @@ export async function generateMessageBatch(model: string, context: ReminderConte
     dates.push(addDays(today, offset));
   }
 
-  let groqDays = new Map<string, GroqDay>();
+  let groqDays: GroqDay[] = [];
   let error: string | undefined;
 
   try {
     groqDays = readGroqMessages(await callGroq(model, context, dates));
-    if (groqDays.size === 0) error = "Groq's JSON did not match the expected shape";
   } catch (groqError) {
     error = groqError instanceof Error ? groqError.message : "Groq call failed";
   }
 
+  const days = dates.map((date, dayIndex) => buildDay(date, dayIndex, findGroqDay(groqDays, date, dayIndex), context));
+  const usedGroq = dates.some((date, dayIndex) => hasAnyMessage(findGroqDay(groqDays, date, dayIndex)));
+  if (!usedGroq && !error) error = "Groq's JSON did not match the expected shape";
+
   return {
     generatedOn: today,
     contextKey: getContextKey(context),
-    source: groqDays.size > 0 ? "groq" : "fallback",
+    source: usedGroq ? "groq" : "fallback",
     error,
-    days: dates.map((date, dayIndex) => buildDay(date, dayIndex, groqDays.get(date), context)),
+    days,
   };
 }
 

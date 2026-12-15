@@ -18,7 +18,9 @@ export function useReminderSettings() {
     setSettings(nextSettings);
 
     try {
-      await saveReminderSettings(nextSettings);
+      // The Groq form on the same screen saves the model on its own; keep its latest value.
+      const savedSettings = await loadReminderSettings();
+      await saveReminderSettings({ ...nextSettings, groqModel: savedSettings.groqModel });
       await refreshReminders();
       toast.success(successMessage);
     } catch {
