@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { setSessionExpiredHandler } from "@/lib/api-client";
 import { clearTokens, getRefreshToken, saveTokens } from "@/lib/token-storage";
+import { stopReminders } from "@/features/reminders/lib/stop-reminders";
 import type { User } from "@/features/user/types";
 import { getMe, loginRequest, signupRequest } from "../api";
 import { AuthContext, type AuthStatus } from "../auth-context";
@@ -60,6 +61,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Tokens are not stored by the server for mobile, so deleting them from the phone logs out.
   const logout = useCallback(async () => {
     await clearTokens();
+    // The next person on this phone shouldn't get the old user's goal reminders.
+    await stopReminders().catch(() => {});
     signOutLocally();
   }, [signOutLocally]);
 
