@@ -50,6 +50,7 @@ export function ModuleSection({
               isSaving={savingLessonId === lesson.id}
               onToggle={onToggleLesson}
               onNotesSaved={onChanged}
+              onFilesChanged={onChanged}
             />
           ))
         : null}

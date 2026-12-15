@@ -16,5 +16,6 @@ export const moreMenuItems: MoreMenuItem[] = [
   { title: "Stats", href: "/stats", icon: "bar-chart-outline" },
   { title: "Awards", href: "/awards", icon: "trophy-outline" },
   { title: "Notifications", href: "/notifications", icon: "notifications-outline" },
+  { title: "Reminders", href: "/reminders", icon: "alarm-outline" },
   { title: "Settings", href: "/settings", icon: "settings-outline" },
 ];

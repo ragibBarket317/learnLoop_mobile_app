@@ -32,7 +32,7 @@ Add packages with `npx expo install <package>`, never plain `npm install <packag
 - Logic that isn't UI goes into `features/<name>/lib/` as plain functions.
 - `features/*/types.ts` mirror the web app's types. When the API changes, update both.
 - Pure helpers copied from the web app (`progress.ts`, `level.ts`, `plan-progress.ts`, `completion-messages.ts`,
-  `parse-outline.ts`, `predict-finish.ts`, `parse-plan-outline.ts`, `describe-plan.ts`, `book-pages.ts`, the dashboard
+  `parse-outline.ts`, `predict-finish.ts`, `parse-plan-outline.ts`, `describe-plan.ts`, `book-pages.ts`, `lesson-files.ts`, the dashboard
   challenge helpers and the stats builders)
   say so at the top: keep them in sync.
 - Mobile routes use the same paths as the web pages (`/courses/[courseId]`, `/awards`...) so notification links work.

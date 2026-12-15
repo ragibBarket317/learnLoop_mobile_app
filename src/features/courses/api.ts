@@ -1,4 +1,5 @@
 import { apiRequest } from "@/lib/api-client";
+import type { UploadedFile } from "@/lib/cloudinary-upload";
 import type { ParsedModule } from "./lib/parse-outline";
 import type { CompleteLessonResult, Course, ImportCourseInput, UpdateCourseInput } from "./types";
 
@@ -71,4 +72,14 @@ export function deleteModule(moduleId: string) {
 
 export function addLesson(moduleId: string, title: string) {
   return apiRequest<unknown>(`/api/v1/modules/${moduleId}/lessons`, { method: "POST", body: { title } });
+}
+
+/** Keeps a file, already uploaded to Cloudinary, with the lesson for revision. */
+export function addLessonFile(lessonId: string, input: UploadedFile) {
+  return apiRequest<unknown>(`/api/v1/lessons/${lessonId}/files`, { method: "POST", body: input });
+}
+
+/** Deletes the file from the lesson and from Cloudinary. */
+export function deleteLessonFile(lessonId: string, fileId: string) {
+  return apiRequest<unknown>(`/api/v1/lessons/${lessonId}/files/${fileId}`, { method: "DELETE" });
 }
