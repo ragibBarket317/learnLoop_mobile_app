@@ -2,7 +2,7 @@ import { Stack } from "expo-router";
 
 // Without this the screens open in file name order, and "forgot-password" would come first.
 export const unstable_settings = {
-  initialRouteName: "login",
+  anchor: "login",
 };
 
 export default function AuthLayout() {
