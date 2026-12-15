@@ -50,6 +50,7 @@ export function PhoneRemindersSettings() {
           onChange={(kindSettings, message) => changeKind(item.kind, kindSettings, message)}
         />
       ))}
+      <Button title="View upcoming reminders" onPress={() => router.push("/reminders")} />
       <Button title="Debug tools" variant="outline" onPress={() => router.push("/reminders-debug")} />
     </>
   );

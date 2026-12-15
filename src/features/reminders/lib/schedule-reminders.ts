@@ -1,9 +1,10 @@
 import notifee from "react-native-notify-kit";
 
-import type { DayMessages, MessageBatch, ReminderKind, ReminderMessage, ReminderSettings, ScheduledReminder } from "../types";
+import type { MessageBatch, ReminderSettings, ScheduledReminder } from "../types";
 import { buildNotification, buildTrigger } from "./build-notification";
+import { listDaySlots } from "./list-day-slots";
 import { ensureReminderChannels } from "./notification-channels";
-import { buildReminderId, getSlotTimestamp, isReminderId } from "./time-slots";
+import { isReminderId } from "./time-slots";
 
 const TEST_DELAY_MS = 10 * 1000;
 
@@ -13,30 +14,15 @@ export async function scheduleBatch(batch: MessageBatch, settings: ReminderSetti
   await cancelAllReminders();
 
   const now = Date.now();
-  const kinds: ReminderKind[] = ["goal", "module", "sleep"];
 
   for (const day of batch.days) {
-    for (const kind of kinds) {
-      const kindSettings = settings.kinds[kind];
-      if (!kindSettings.enabled) continue;
+    for (const slot of listDaySlots(day, settings)) {
+      if (!slot.enabled || slot.timestamp <= now) continue;
 
-      for (let slot = 0; slot < kindSettings.times.length; slot++) {
-        const time = kindSettings.times[slot];
-        const timestamp = getSlotTimestamp(day.date, time);
-        if (timestamp <= now) continue;
-
-        const id = buildReminderId(kind, day.date, time);
-        const message = pickMessage(day, kind, slot);
-        await notifee.createTriggerNotification(buildNotification(id, message, kindSettings.fullScreen), buildTrigger(timestamp));
-      }
+      const notification = buildNotification(slot.id, slot.message, slot.fullScreen);
+      await notifee.createTriggerNotification(notification, buildTrigger(slot.timestamp));
     }
   }
-}
-
-function pickMessage(day: DayMessages, kind: ReminderKind, slot: number): ReminderMessage {
-  if (kind === "goal") return day.goal;
-  if (kind === "module") return day.module;
-  return day.sleep[Math.min(slot, day.sleep.length - 1)];
 }
 
 export async function cancelAllReminders() {

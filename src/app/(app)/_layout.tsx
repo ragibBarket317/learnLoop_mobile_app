@@ -28,6 +28,7 @@ export default function AppLayout() {
         <Stack.Screen name="awards" options={{ title: "Awards" }} />
         <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
         <Stack.Screen name="settings" options={{ title: "Settings" }} />
+        <Stack.Screen name="reminders" options={{ title: "Upcoming reminders" }} />
         <Stack.Screen name="reminders-debug" options={{ title: "Reminder debug" }} />
       </Stack>
     </>
