@@ -41,5 +41,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "@expo/require-utils": "~58.0.6"
+  }
 }
