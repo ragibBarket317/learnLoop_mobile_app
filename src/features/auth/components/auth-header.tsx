@@ -1,6 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 
-import { colors, fontSize, spacing } from "@/config/theme";
+import { colors, fontSize, radius, spacing } from "@/config/theme";
+
+const appIcon = require("../../../../assets/icon.png");
 
 type AuthHeaderProps = {
   title: string;
@@ -10,7 +12,10 @@ type AuthHeaderProps = {
 export function AuthHeader({ title, subtitle }: AuthHeaderProps) {
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.brand}>LearnLoop</Text>
+      <View style={styles.brandRow}>
+        <Image source={appIcon} style={styles.logo} accessibilityIgnoresInvertColors />
+        <Text style={styles.brand}>LearnLoop</Text>
+      </View>
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
@@ -24,8 +29,19 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     marginBottom: spacing.sm,
   },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  logo: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+  },
   brand: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.lg,
     fontWeight: "800",
     color: colors.primary,
   },

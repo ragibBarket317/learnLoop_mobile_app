@@ -12,10 +12,10 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F4F6FB",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#030751",
+        "foregroundImage": "./assets/adaptive-icon-foreground.png",
+        "backgroundImage": "./assets/adaptive-icon-background.png",
+        "monochromeImage": "./assets/adaptive-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.learnloop.app",
@@ -36,8 +36,30 @@
       "expo-font",
       "@react-native-community/datetimepicker",
       "expo-sharing",
-      "react-native-notify-kit",
-      "expo-background-task"
+      [
+        "react-native-notify-kit",
+        {
+          "android": {
+            "icons": [
+              {
+                "name": "ic_notification",
+                "path": "./assets/notification-icon.png",
+                "type": "small"
+              }
+            ]
+          }
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#030751"
+        }
+      ]
     ],
     "scheme": "learnloop",
     "experiments": {
