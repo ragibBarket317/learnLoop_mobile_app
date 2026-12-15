@@ -6,7 +6,7 @@ import type { MessageBatch, ReminderContext } from "../types";
 import { getContextKey } from "./describe-goal";
 import { generateMessageBatch } from "./generate-message-batch";
 import { loadReminderContext } from "./load-reminder-context";
-import { loadMessageBatch, saveMessageBatch } from "./message-batch-storage";
+import { loadMessageBatch, saveLastRefresh, saveMessageBatch } from "./message-batch-storage";
 import { loadReminderSettings } from "./reminder-settings-storage";
 import { cancelAllReminders, scheduleBatch } from "./schedule-reminders";
 
@@ -26,13 +26,20 @@ export async function refreshReminders(options: RefreshOptions = {}) {
   // Reminders use Android's alarm and full-screen APIs, so they only run in the Android app.
   if (Platform.OS !== "android") return;
 
-  // Opening the app and a settings change can ask at the same moment; one run is enough unless new texts are wanted.
-  if (runningRefresh && !options.regenerate) return runningRefresh;
-  if (runningRefresh) await runningRefresh;
+  // A run that is already going may have read the settings before the latest change
+  // (a slow Groq call can take a minute), so wait for it and then run again with fresh settings.
+  while (runningRefresh) {
+    await runningRefresh.catch(() => {});
+  }
 
   runningRefresh = runRefresh(options);
   try {
     await runningRefresh;
+    await saveLastRefresh({ at: new Date().toISOString() });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await saveLastRefresh({ at: new Date().toISOString(), error: message });
+    throw error;
   } finally {
     runningRefresh = null;
   }

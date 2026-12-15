@@ -7,48 +7,55 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { colors, fontSize } from "@/config/theme";
 import { useToast } from "@/hooks/use-toast";
-import { loadMessageBatch } from "../../lib/message-batch-storage";
+import { loadLastRefresh, loadMessageBatch, type LastRefresh } from "../../lib/message-batch-storage";
 import { refreshReminders } from "../../lib/refresh-reminders";
 import { listScheduledReminders, scheduleTestFullScreenReminder } from "../../lib/schedule-reminders";
 import type { MessageBatch, ScheduledReminder } from "../../types";
+import { DebugStatus } from "./debug-status";
 import { ScheduledReminderRow } from "./scheduled-reminder-row";
+
+type DebugData = {
+  reminders: ScheduledReminder[];
+  batch: MessageBatch | null;
+  lastRefresh: LastRefresh | null;
+};
+
+const emptyDebugData: DebugData = { reminders: [], batch: null, lastRefresh: null };
 
 /** Hidden tools for checking reminders: write new texts now, list what is scheduled, fire a test alarm. */
 export function RemindersDebugScreen() {
   const toast = useToast();
-  const [reminders, setReminders] = useState<ScheduledReminder[]>([]);
-  const [batch, setBatch] = useState<MessageBatch | null>(null);
+  const [data, setData] = useState<DebugData>(emptyDebugData);
   const [isRegenerating, setIsRegenerating] = useState(false);
 
-  const showDebugData = useCallback(([scheduled, savedBatch]: DebugData) => {
-    setReminders(scheduled);
-    setBatch(savedBatch);
+  const reload = useCallback(async () => {
+    setData(await loadDebugData());
   }, []);
 
-  const reload = useCallback(async () => {
-    showDebugData(await loadDebugData());
-  }, [showDebugData]);
-
   useEffect(() => {
-    loadDebugData().then(showDebugData);
-  }, [showDebugData]);
+    loadDebugData().then(setData);
+  }, []);
 
   async function regenerate() {
     setIsRegenerating(true);
     try {
       await refreshReminders({ regenerate: true });
-      await reload();
       toast.success("নতুন ৭ দিনের মেসেজ রেডি ✨");
     } catch (error) {
       toast.error(error);
     } finally {
       setIsRegenerating(false);
+      await reload();
     }
   }
 
   async function sendTest() {
-    await scheduleTestFullScreenReminder();
-    toast.info("১০ সেকেন্ড পরে অ্যালার্ম আসবে। ফোন লক করে দেখো 🔒");
+    try {
+      await scheduleTestFullScreenReminder();
+      toast.info("১০ সেকেন্ড পরে অ্যালার্ম আসবে। ফোন লক করে দেখো 🔒");
+    } catch (error) {
+      toast.error(error);
+    }
     await reload();
   }
 
@@ -59,15 +66,14 @@ export function RemindersDebugScreen() {
   return (
     <ScreenScrollView onRefresh={reload}>
       <Card style={styles.card}>
-        <Text style={styles.info}>{describeBatch(batch)}</Text>
-        {batch?.error ? <Text style={styles.error}>Groq error: {batch.error}</Text> : null}
+        <DebugStatus batch={data.batch} lastRefresh={data.lastRefresh} />
         <Button title="Regenerate now" loadingTitle="Writing messages" isLoading={isRegenerating} onPress={regenerate} />
         <Button title="Test full screen in 10s" variant="outline" onPress={sendTest} />
       </Card>
       <Card style={styles.card}>
-        <Text style={styles.heading}>Scheduled ({reminders.length})</Text>
-        {reminders.length === 0 ? <Text style={styles.info}>কিছুই শিডিউল নেই। &quot;Regenerate now&quot; চাপো।</Text> : null}
-        {reminders.map((reminder) => (
+        <Text style={styles.heading}>Scheduled ({data.reminders.length})</Text>
+        {data.reminders.length === 0 ? <Text style={styles.info}>কিছুই শিডিউল নেই। &quot;Regenerate now&quot; চাপো।</Text> : null}
+        {data.reminders.map((reminder) => (
           <ScheduledReminderRow key={reminder.id} reminder={reminder} />
         ))}
       </Card>
@@ -75,16 +81,15 @@ export function RemindersDebugScreen() {
   );
 }
 
-type DebugData = [ScheduledReminder[], MessageBatch | null];
+async function loadDebugData(): Promise<DebugData> {
+  if (Platform.OS !== "android") return emptyDebugData;
 
-function loadDebugData(): Promise<DebugData> {
-  if (Platform.OS !== "android") return Promise.resolve([[], null]);
-  return Promise.all([listScheduledReminders(), loadMessageBatch()]);
-}
-
-function describeBatch(batch: MessageBatch | null) {
-  if (!batch) return "এখনো কোনো মেসেজ লেখা হয়নি।";
-  return `Written on ${batch.generatedOn} by ${batch.source}, ${batch.days.length} days.`;
+  const [reminders, batch, lastRefresh] = await Promise.all([
+    listScheduledReminders(),
+    loadMessageBatch(),
+    loadLastRefresh(),
+  ]);
+  return { reminders, batch, lastRefresh };
 }
 
 const styles = StyleSheet.create({
@@ -99,9 +104,5 @@ const styles = StyleSheet.create({
   info: {
     fontSize: fontSize.sm,
     color: colors.mutedForeground,
-  },
-  error: {
-    fontSize: fontSize.sm,
-    color: colors.destructive,
   },
 });
