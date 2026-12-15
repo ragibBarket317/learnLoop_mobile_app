@@ -15,33 +15,33 @@ type RefreshOptions = {
   regenerate?: boolean;
 };
 
-let runningRefresh: Promise<void> | null = null;
+// Refreshes run one after another. A run that is already going may have read the settings
+// before the latest change (a slow Groq call can take a minute), so a new request waits for it
+// and then runs with fresh settings. Its failures are caught here so one error doesn't block the next run.
+let refreshQueue: Promise<void> = Promise.resolve();
 
 /**
  * Makes sure the next days' reminders are scheduled: writes a new batch with Groq when it is
  * running out or the goal changed, then schedules it. Runs when the app opens, when settings
  * change and from the background task.
  */
-export async function refreshReminders(options: RefreshOptions = {}) {
+export function refreshReminders(options: RefreshOptions = {}): Promise<void> {
   // Reminders use Android's alarm and full-screen APIs, so they only run in the Android app.
-  if (Platform.OS !== "android") return;
+  if (Platform.OS !== "android") return Promise.resolve();
 
-  // A run that is already going may have read the settings before the latest change
-  // (a slow Groq call can take a minute), so wait for it and then run again with fresh settings.
-  while (runningRefresh) {
-    await runningRefresh.catch(() => {});
-  }
+  const thisRun = refreshQueue.then(() => runAndRecord(options));
+  refreshQueue = thisRun.catch(() => {});
+  return thisRun;
+}
 
-  runningRefresh = runRefresh(options);
+async function runAndRecord(options: RefreshOptions) {
   try {
-    await runningRefresh;
+    await runRefresh(options);
     await saveLastRefresh({ at: new Date().toISOString() });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await saveLastRefresh({ at: new Date().toISOString(), error: message });
     throw error;
-  } finally {
-    runningRefresh = null;
   }
 }
 
